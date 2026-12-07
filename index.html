@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06070a">
+<title>SIGNAL MAP — AI 개발자 임지웅 포트폴리오</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 어두운 관제실, 정밀하고 조용한 톤
+   IDEA: 하나의 신경망이 스크롤마다 다른 장기로 재조립되는 '신호 지도'
+   PICTURE: 점 + 연결선 + 흐르는 신호로 된 3D 네트워크 (구 → 층 → 나선 → 파형 → 스택 → 매듭 → 고리)
+   COLOUR and TYPE: 거의 검정, 따뜻한 회백 선, 코랄 신호 / Noto Sans KR + JetBrains Mono
+   LAYOUT: 고정 캔버스, 유리 패널이 좌우 번갈아 지나감, 상단 바 + 오른쪽 진행 내비 + 하단 상태줄 */
+:root{color-scheme:dark;--bg:#06070a;--text:#f2f3f6;--muted:#969cab;--line:#2a2e38;--acc:#ff7d5e;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+a,button{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.vign{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#06070ab8 100%)}
+.bar{position:fixed;top:0;left:0;height:2px;width:100%;z-index:9;transform-origin:0 50%;transform:scaleX(0);background:var(--acc)}
+.top{position:fixed;top:0;left:0;right:0;z-index:8;height:76px;padding:0 clamp(18px,4vw,56px);display:flex;align-items:center;justify-content:space-between;gap:14px;
+ background:linear-gradient(#06070af2 30%,#06070a00);}
+.id{display:flex;align-items:center;gap:13px;text-decoration:none}
+.mark{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid #ff7d5e55;border-radius:11px;color:var(--acc);background:#ff7d5e0d}
+.mark svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.eye{font:500 10px/1.5 var(--mono);letter-spacing:.16em;color:var(--muted)}
+.id b{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.menu{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid #2a2e38;border-radius:999px;background:#0b0d12cc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.menu a{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:#c4c8d0;text-decoration:none;white-space:nowrap;transition:background .25s,color .25s}
+.menu a:hover{color:#fff;background:#ffffff10}
+.menu a.on{color:#06070a;background:var(--acc);font-weight:700}
+@media(max-width:1100px){.status span{display:none}.top .status{padding:9px}.menu a{padding:0 11px}}
+.status{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:#cfd3db;border:1px solid #333845;border-radius:8px;padding:9px 12px;white-space:nowrap;background:#0b0d12aa}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.3}}
+.nav{position:fixed;right:clamp(10px,2vw,28px);top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column}
+.nav button{position:relative;width:44px;height:38px;display:grid;place-items:center}
+.nav button::before{content:"";width:7px;height:7px;border-radius:50%;border:1px solid #8a90a0;transition:.3s}
+.nav button.on::before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 10px var(--acc);transform:scale(1.3)}
+.nav button span{position:absolute;right:42px;font:500 10px var(--mono);letter-spacing:.12em;white-space:nowrap;color:#cfd3db;opacity:0;transition:.3s;pointer-events:none}
+.nav button:hover span,.nav button.on span{opacity:.9}
+.hud{position:fixed;left:clamp(18px,4vw,56px);right:clamp(18px,4vw,56px);bottom:14px;z-index:8;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font:500 10px/1.5 var(--mono);letter-spacing:.12em;color:#80879a}
+.hud span:first-child{display:flex;align-items:center;gap:7px}
+.hud i{width:5px;height:5px;border-radius:50%;background:#f2e9e4;box-shadow:0 0 8px #ffd6c8}
+main{position:relative;z-index:2}
+section{min-height:100vh;display:flex;align-items:center;padding:110px clamp(18px,6vw,90px) 90px}
+section.r{justify-content:flex-end}
+.hero{flex-direction:column;justify-content:center;text-align:center}
+.hero .eye{font-size:10px;letter-spacing:.24em}
+.title{margin:12px 0 0;font-size:clamp(40px,8vw,104px);font-weight:300;letter-spacing:.2em;text-indent:.2em;line-height:1}
+.title b{font-weight:700;color:var(--acc)}
+.hero p{margin:18px auto 0;max-width:520px;color:#c4c8d0;font-size:17px}
+.scroll{margin-top:44px;display:inline-flex;flex-direction:column;align-items:center;gap:10px;font:500 10px var(--mono);letter-spacing:.2em;color:var(--muted)}
+.scroll i{width:1px;height:46px;background:linear-gradient(var(--acc),transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.panel{width:min(520px,100%);padding:28px;border:1px solid #3a3f4b;border-radius:14px;background:linear-gradient(140deg,#0e1016e8,#0a0b0fe0);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ box-shadow:0 24px 70px #000a;opacity:.1;transform:translateY(40px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.panel.on{opacity:1;transform:none}
+.panel.wide{width:min(600px,100%)}
+.ph{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+.ic{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1px solid #ff7d5e55;border-radius:10px;color:var(--acc);background:#ff7d5e0d}
+.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+h2{margin:3px 0 0;font-size:clamp(26px,3.2vw,36px);font-weight:700;letter-spacing:-.035em;line-height:1.15}
+.lead{margin:0 0 18px;color:#d0d4db;font-size:16px}
+.card{border:1px solid var(--line);border-radius:10px;background:#12151bcc;padding:16px 17px;margin-top:10px}
+.card .eye{font-size:10px}
+.card h3{margin:3px 0 6px;font-size:17px;letter-spacing:-.025em;line-height:1.45}
+.card p{margin:0 0 6px;font-size:14px;color:#bcc1cb}
+.card p:last-child{margin:0}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:#d2d6dd}
+.card li{margin:3px 0}.card li::marker{color:var(--acc)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g2 .card{margin-top:0}
+.g2+.g2,.card+.g2,.g2+.card{margin-top:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tags span{font:500 11px/1.5 var(--mono);color:#e4e6ea;border:1px solid #3e4350;background:#181b22;border-radius:5px;padding:3px 8px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;color:#7f8696;font-size:13px}
+.flow b{font-size:12px;font-weight:500;color:#ffe3da;border:1px solid #ff7d5e66;background:#ff7d5e14;border-radius:6px;padding:4px 9px}
+.sec{margin:18px 0 0;font:500 10px var(--mono);letter-spacing:.14em;color:#8d93a1}
+.essay h3{margin:20px 0 6px;font-size:16.5px;color:#fff;letter-spacing:-.02em}
+.essay h3:first-child{margin-top:0}
+.essay p{margin:0 0 12px;font-size:14.5px;color:#cdd1d8}
+.end{flex-direction:column;justify-content:center;text-align:center}
+.end h2{font-size:clamp(30px,4.6vw,56px);font-weight:300;letter-spacing:.06em}
+.end h2 b{font-weight:700;color:var(--acc)}
+.end p{color:#c4c8d0;margin:14px 0 0}
+.btn{display:inline-flex;align-items:center;margin-top:24px;min-height:44px;padding:11px 20px;border:1px solid #ff7d5e88;border-radius:9px;background:#ff7d5e18;color:#ffe3da;text-decoration:none;font-size:15px}
+.btn:hover{background:#ff7d5e2a}
+.nogl{position:fixed;bottom:40px;left:20px;z-index:9;font-size:13px;color:var(--muted);display:none}
+@media(max-width:760px){
+ .menu{position:fixed;top:66px;left:0;right:0;border-radius:0;border:0;border-bottom:1px solid #1f232b;padding:6px 12px;overflow-x:auto;scrollbar-width:none;background:#06070ae6}
+ .menu::-webkit-scrollbar{display:none}
+ .menu a{flex:none;min-height:36px;padding:0 13px;font-size:13.5px}
+ section,section.r{padding-top:130px!important}
+ .top{height:66px}.mark{width:34px;height:34px}.id b{font-size:16px}.status span{display:none}.status{padding:9px}
+ .nav{display:none}
+ section,section.r{justify-content:center;align-items:flex-end;padding:90px 14px 60px}
+ .hero{align-items:center;justify-content:flex-end;padding-bottom:16vh}
+ .panel{padding:20px 18px;background:#0b0d12ee}
+ .g2{grid-template-columns:minmax(0,1fr)}
+ .hud span:nth-child(2){display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.panel{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div class="vign"></div>
+<div class="bar" id="bar"></div>
+<header class="top">
+ <a class="id" href="#home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 16h4M9 10v12M13 6v20M17 11v10M21 8v16M25 13v6"/></svg></span><span><span class="eye">PORTFOLIO / 2026</span><b>AI 개발자 임지웅</b></span></a>
+ <nav class="menu" id="menu" aria-label="메뉴">
+  <a href="#education">교육</a><a href="#experience">경력</a><a href="#project">프로젝트</a><a href="#stack">기술</a><a href="#statement">자기소개서</a><a href="#about">소개</a>
+ </nav>
+ <div class="status"><i></i><span>OPEN TO WORK</span></div>
+</header>
+<nav class="nav" id="nav" aria-label="섹션 이동"></nav>
+<div class="hud"><span><i></i><span id="count">NEURAL FIELD</span></span><span>SCROLL · MORPH / DRAG · TILT</span><span id="here" aria-live="polite">SIGNAL MAP</span></div>
+<div class="nogl" id="nogl">이 브라우저에서는 WebGL을 지원하지 않아 3D 장면이 표시되지 않습니다.</div>
+
+<main>
+<section class="hero" id="home" data-name="SIGNAL MAP">
+ <span class="eye">AI DEVELOPER · NLP · STT · LLM</span>
+ <div class="title">SIGNAL <b>MAP</b></div>
+ <p>사용자의 문제를 기술로 풀어내며 팀과 함께 성장하는<br>AI 개발자 신입 <b style="color:#fff">임지웅</b>입니다.</p>
+ <div class="scroll"><i></i>SCROLL</div>
+</section>
+
+<section id="education" data-name="EDUCATION">
+ <div class="panel">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6c3 3 9 3 12 0v-6M22 9v7"/></svg></span><div><div class="eye">EDUCATION · 교육과 학력</div><h2>데이터부터 생성형 AI까지</h2></div></div>
+  <p class="lead">청강문화산업대학교에서 조리를 전공한 뒤, 메가스터디 AI 캠퍼스의 AI 개발자 교육과정에서 데이터 분석부터 생성형 AI 서비스 개발까지 배웠습니다.</p>
+  <div class="card"><div class="eye">2026.05 — 2026.12</div><h3>메가스터디 AI 캠퍼스 · AI 개발자 교육과정</h3><p>빅데이터 분석 및 AI(머신·딥러닝) 활용 개발 전문가 과정</p>
+   <ul><li>Python 데이터 수집·전처리·분석 (Pandas, NumPy)</li><li>EDA와 통계 기반 데이터 해석, 시각화 (Matplotlib, Seaborn)</li><li>PyTorch · Transformer/LLM 모델 활용과 튜닝</li><li>데이터 · AI 서비스 API 개발</li><li>NLP · STT 기반 텍스트·음성 데이터 처리</li><li>Agentic AI 기반 음성 처리, PDF 처리, 멀티에이전트 구현</li></ul></div>
+  <div class="g2"><div class="card"><div class="eye">2017.02 — 2022.02</div><h3>청강문화산업대학교 졸업</h3><p>조리과</p></div><div class="card"><div class="eye">MILITARY · 2018.08 — 2020.04</div><h3>육군 병장 만기전역</h3><p>병역 필</p></div></div>
+  <div class="card"><div class="eye">CERTIFICATES</div><h3>GTQ 1급 · GTQ 일러스트 2급 · 컴퓨터그래픽스운용기능사</h3></div>
+ </div>
+</section>
+
+<section class="r" id="experience" data-name="EXPERIENCE">
+ <div class="panel">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 13h18"/></svg></span><div><div class="eye">EXPERIENCE · 경력</div><h2>사람의 요구를 듣는 일</h2></div></div>
+  <p class="lead">카페와 롯데쇼핑(주) 매장에서 1년 6개월 동안 고객을 응대하며 요구를 정확히 듣고 정리하는 힘을 길렀습니다.</p>
+  <div class="card"><div class="eye">2023.02 — 2024.01 · 1년</div><h3>롯데쇼핑(주) · 고객응대 / 고객서비스</h3>
+   <ul><li>매장 방문 고객 응대와 상품·서비스 안내</li><li>고객 문의·불만 접수와 해결 방안 안내</li><li>고객 요구사항을 파악해 적합한 방안 제시</li><li>다양한 상황에서 침착하게 응대하며 문제 해결</li></ul></div>
+  <div class="card"><div class="eye">2021.09 — 2022.02 · 6개월</div><h3>카페 · 바리스타</h3><p>매장 운영 팀원으로 고객 응대와 팀워크를 경험했습니다.</p></div>
+  <div class="sec">WHAT IT TAUGHT ME</div>
+  <div class="tags"><span>요구사항 분석</span><span>해결 중심 커뮤니케이션</span><span>협업</span></div>
+ </div>
+</section>
+
+<section id="project" data-name="PROJECT">
+ <div class="panel wide">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><div><div class="eye">PROJECT · 5인 팀 프로젝트 · 2026.10.27 — 11.27 (약 1개월)</div><h2>AI 1차 채용면접 자동화 플랫폼</h2></div></div>
+  <p class="lead">채용공고 등록과 지원부터 AI 음성 면접, 자동 평가, 결과 리포트까지 기업의 1차 채용면접을 자동화하는 NLP · STT 기반 생성형 AI 플랫폼입니다. 실제 기업에서 사용하는 것을 기준으로 처음부터 설계했습니다.</p>
+  <div class="flow"><b>공고 · 지원</b>→<b>이력서 분석</b>→<b>질문 구성 (RAG)</b>→<b>음성 면접 · STT</b>→<b>꼬리질문</b>→<b>평가 · 리포트</b></div>
+  <div class="card"><div class="eye">MY ROLE</div><h3>제가 맡은 일</h3>
+   <ul><li><b>팀장 · 일정 관리</b> · WBS를 작성하고 진행 상황을 점검했으며, 파일 관리 대장으로 설계 문서의 버전을 관리</li><li><b>설계 문서</b> · 기능정의서와 테스트 계획서를 작성하고, PRD 부담당으로 요구사항 검토</li><li><b>프롬프트 엔지니어링</b> · 직무에 맞는 면접관 대화 방식을 따르도록 프롬프트 설계</li><li><b>음성 인식</b> · STT로 사용자가 말한 답변을 텍스트로 변환</li><li><b>대화 처리</b> · 텍스트를 LLM으로 처리해 질문과 답변이 반복되는 면접 흐름 구현</li><li><b>결과 제공</b> · 면접 종료 후 LLM 기반 피드백과 대화 로그 제공</li></ul>
+   <div class="tags"><span>Python</span><span>FastAPI</span><span>PostgreSQL · pgvector</span><span>llama.cpp · Qwen3</span><span>LangGraph</span><span>faster-whisper</span><span>RAG</span><span>Next.js</span><span>Docker Compose</span><span>Git</span></div>
+   <a class="btn" style="margin-top:14px;font-size:14px;min-height:40px;padding:8px 16px" href="https://github.com/Jiwoong-im98/Final_project_team" target="_blank" rel="noopener">GitHub 저장소 보기 ↗</a></div>
+  <div class="sec">PRACTICE PROJECTS</div>
+  <div class="g2" style="margin-top:8px">
+   <div class="card"><div class="eye">NLP</div><h3>리뷰 감성 분석 · 뉴스 자동 분류</h3><p>텍스트 수집·전처리부터 분류 모델까지</p></div>
+   <div class="card"><div class="eye">TRANSFORMER</div><h3>문서 유사도 · Opinion Review</h3><p>Hugging Face 모델 활용</p></div>
+   <div class="card"><div class="eye">KAGGLE</div><h3>Mercari Price Suggestion</h3><p>상품 데이터 분석과 EDA</p></div>
+   <div class="card"><div class="eye">DEEP LEARNING</div><h3>CNN · RNN · LSTM · GRU · GAN</h3><p>모델을 직접 구현하며 구조 학습</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="r" id="stack" data-name="TECH STACK">
+ <div class="panel wide">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></span><div><div class="eye">TECH STACK · 기술</div><h2>직접 써 본 기술들</h2></div></div>
+  <div class="g2">
+   <div class="card"><div class="eye">AI / DATA</div><h3>AI · 데이터 분석</h3><div class="tags"><span>Python</span><span>Pandas</span><span>NumPy</span><span>Matplotlib</span><span>Seaborn</span><span>Scikit-learn</span><span>TensorFlow</span><span>PyTorch</span><span>Hugging Face</span></div></div>
+   <div class="card"><div class="eye">GEN AI</div><h3>LLM · 음성 · RAG</h3><div class="tags"><span>llama.cpp · Qwen3</span><span>LangGraph</span><span>faster-whisper (STT)</span><span>Supertonic (TTS)</span><span>BGE-M3 RAG</span><span>PaddleOCR</span><span>Prompt Engineering</span></div></div>
+   <div class="card"><div class="eye">BACKEND / DB</div><h3>백엔드 · 데이터베이스 · 인프라</h3><div class="tags"><span>FastAPI</span><span>REST API</span><span>WebSocket</span><span>PostgreSQL · pgvector</span><span>Redis</span><span>Celery</span><span>Docker Compose</span></div></div>
+   <div class="card"><div class="eye">FRONTEND</div><h3>프론트엔드</h3><div class="tags"><span>Next.js</span><span>React</span><span>TypeScript</span><span>JavaScript</span><span>HTML/CSS</span></div></div>
+   <div class="card"><div class="eye">QUALITY</div><h3>테스트</h3><p>기능별 테스트 체크리스트로 주요 기능 점검</p><div class="tags"><span>pytest</span><span>Playwright E2E</span></div></div>
+   <div class="card"><div class="eye">COLLAB</div><h3>협업</h3><div class="tags"><span>Git/GitHub</span><span>Notion</span></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="statement" data-name="STATEMENT">
+ <div class="panel wide">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg></span><div><div class="eye">STATEMENT · 자기소개서</div><h2>불편을 기술로 푸는 사람</h2></div></div>
+  <div class="essay">
+   <h3>현장의 불편을 기술로 풀고 싶어서</h3>
+   <p>조리과에서 요리사를 준비했지만, 카페와 쇼핑몰에서 1년 6개월 동안 일하며 사람들의 불편을 가까이에서 봤습니다. 고객이 원하는 것을 정확히 파악하기는 생각보다 어려웠고, 고객 스스로도 필요한 것을 설명하기 어려워할 때가 많았습니다.</p>
+   <p>AI가 사람들의 행동과 취향을 분석해 필요한 정보를 추천하고 반복되는 불편을 줄일 수 있다는 것을 알게 됐고, 현장에서 느낀 문제를 직접 해결하고 싶어 AI 개발을 배우기 시작했습니다.</p>
+   <h3>외국어가 섞이던 질문 생성, 단계적으로 바로잡은 경험</h3>
+   <p>AI 채용면접 플랫폼에서 가장 오래 붙잡은 문제는 질문 생성 품질이었습니다. 로컬 LLM(Qwen3 4B)이 만든 면접 질문에 일본어나 한자가 섞여 나왔고, 질문 자체의 수준도 실제 면접에 쓰기 어려웠습니다.</p>
+   <p>처음에는 프롬프트에 규칙을 하나씩 덧붙이는 방식으로 대응했습니다. 외국어가 섞이는 문제는 이렇게 막을 수 있었지만, 규칙이 늘어날수록 하드코딩에 가까워졌고 질문의 질은 그대로였습니다. 증상을 막을 뿐 원인을 고치는 방향은 아니라고 판단했습니다.</p>
+   <p>원인을 다시 살펴보니, 질문은행에서 유사도를 계산해 질문을 가져오는 것이 아니라 하드코딩된 프롬프트로 비슷한 질문을 끌어오는 구조였습니다. 그래서 질문은행 DB에서 질문을 가져오는 단계를 통째로 걷어내고, RAG로 질문을 생성하는 비중을 높였습니다. 그 결과 실제 면접에 쓸 수 있는 수준의 질문을 얻었습니다.</p>
+   <p>이 경험으로 증상을 하나씩 막기보다, 문제가 생기는 구조를 먼저 들여다보는 것이 중요하다는 것을 배웠습니다.</p>
+   <h3>입사 후 포부</h3>
+   <p>서비스 구조와 데이터 흐름을 먼저 파악해 개발과 테스트를 안정적으로 수행하고, 기능의 품질을 지표로 측정·개선하겠습니다. 나아가 사용자의 문제를 데이터로 정의하고 AI 기능을 기획부터 운영까지 이끄는 개발자로 성장하겠습니다.</p>
+   <h3>성격의 장단점</h3>
+   <p>요구를 정확히 파악하는 것이 강점입니다. 매장에서 고객의 요청을 듣고 해결 방안을 안내하며 키웠고, 프로젝트에서는 회의 내용을 요구사항으로 정리하는 데 활용했습니다.</p>
+   <p>단점은 막히는 문제를 혼자 오래 붙잡는 편이라는 점입니다. 스스로 해결하고 싶은 마음이 앞서 도움을 늦게 요청할 때가 있었습니다. 지금은 일정 시간 이상 진척이 없으면 지금까지 시도한 방법과 결과를 정리해 팀원에게 먼저 공유하고 의견을 구하려고 노력하고 있습니다.</p>
+  </div>
+ </div>
+</section>
+
+<section class="r" id="about" data-name="ABOUT">
+ <div class="panel">
+  <div class="ph"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><div><div class="eye">ABOUT ME · 자기소개</div><h2>먼저 듣고, 정리하고, 만듭니다</h2></div></div>
+  <p class="lead">사용자의 문제를 기술로 풀어내며, 팀과 함께 성장하는 AI 개발자입니다.</p>
+  <div class="card"><div class="eye">HOW I WORK</div><h3>일하는 방식</h3>
+   <ul><li>요구를 정확히 정리한 뒤 개발을 시작합니다</li><li>문제는 기능 단위로 나눠 원인을 하나씩 확인합니다</li><li>회의록과 스토리보드로 결정 사항을 팀과 공유합니다</li><li>테스트 체크리스트로 구현한 기능을 직접 점검합니다</li></ul></div>
+  <div class="card"><div class="eye">NEXT DIRECTION</div><h3>앞으로의 방향</h3><p>음성·텍스트 데이터를 다루는 생성형 AI 서비스를 깊이 공부해, 사용자가 실제로 편해지는 기능을 만들고자 합니다.</p>
+   <div class="tags"><span>NLP</span><span>STT</span><span>LLM</span><span>Agentic AI</span><span>FastAPI</span></div></div>
+ </div>
+</section>
+
+<section class="end" id="thanks" data-name="THANK YOU">
+ <h2>읽어 주셔서 <b>감사합니다</b></h2>
+ <p>채용, 협업, 프로젝트 이야기 모두 반갑게 듣겠습니다.</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn" href="https://github.com/Jiwoong-im98" target="_blank" rel="noopener">GitHub ↗</a><a class="btn" href="#home">처음으로 돌아가기</a></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const secs=[...document.querySelectorAll('main section')];
+const nav=document.getElementById('nav');
+nav.innerHTML=secs.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.dataset.name}"><span>${s.dataset.name}</span></button>`).join('');
+const navB=[...nav.children];
+navB.forEach(b=>b.addEventListener('click',()=>secs[+b.dataset.i].scrollIntoView({behavior:'smooth'})));
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const p=e.target.querySelector('.panel');if(p)p.classList.add('on')}},{threshold:.12});
+secs.forEach(s=>io.observe(s));
+const bar=document.getElementById('bar'),here=document.getElementById('here');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 지금 어느 섹션 사이에 있는지: 섹션 i가 화면 가운데 있는 동안은 모양 i, 끝부분에서 다음 모양으로
+let lastIdx=-1;
+const menu=document.getElementById('menu'),mLinks=[...menu.querySelectorAll('a')];
+function setMenu(id){let on=null;mLinks.forEach(a=>{const hit=a.getAttribute('href')==='#'+id;a.classList.toggle('on',hit);if(hit){on=a;a.setAttribute('aria-current','true')}else a.removeAttribute('aria-current')});
+ if(on&&menu.scrollWidth>menu.clientWidth)menu.scrollTo({left:on.offsetLeft-(menu.clientWidth-on.offsetWidth)/2,behavior:'smooth'})}
+function scrollState(){
+ const mid=innerHeight/2;let i=0,f=0;
+ for(let k=0;k<secs.length;k++){const r=secs[k].getBoundingClientRect();if(r.top<=mid){i=k;f=Math.min(1,(mid-r.top)/r.height)}}
+ if(i!==lastIdx){lastIdx=i;navB.forEach((b,j)=>b.classList.toggle('on',j===i));here.textContent=secs[i].dataset.name;setMenu(secs[i].id)}
+ const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);bar.style.transform=`scaleX(${scrollY/max})`;
+ const t=Math.max(0,Math.min(1,(f-.62)/.38));
+ return Math.min(secs.length-1,i+t);
+}
+
+const canvas=document.getElementById('c');
+let renderer=null;
+try{if(typeof THREE!=='undefined')renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}catch(e){renderer=null}
+if(!renderer){document.getElementById('nogl').style.display='block';addEventListener('scroll',scrollState,{passive:true});scrollState()}
+else{
+const mobile=innerWidth<760;
+const R=mobile?30:40,Cn=mobile?64:90,N=R*Cn;
+let seed=4127;const rnd=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+const gauss=()=>Math.sqrt(-2*Math.log(Math.max(1e-9,rnd())))*Math.cos(6.2832*rnd());
+const TAU=Math.PI*2;
+
+// 점 i = 격자 (행 r, 열 c). 모든 모양을 같은 격자 위의 곡면으로 정의해서 연결선이 어느 모양에서도 이웃끼리 이어지게 함
+const U=new Float32Array(N),V=new Float32Array(N),J=new Float32Array(N*3);
+for(let r=0;r<R;r++)for(let c=0;c<Cn;c++){const i=r*Cn+c;U[i]=(c+rnd()*.6)/Cn;V[i]=(r+rnd()*.6)/R;J[i*3]=gauss();J[i*3+1]=gauss();J[i*3+2]=gauss()}
+const frac=x=>x-Math.floor(x);
+const shapes=[
+ // 0 구: 신경 필드
+ (u,v,j)=>{const th=u*TAU,ph=v*Math.PI,rr=2+j[0]*.12;return[Math.sin(ph)*Math.cos(th)*rr,Math.cos(ph)*rr*.92,Math.sin(ph)*Math.sin(th)*rr]},
+ // 1 교육: 신경망 층 5개
+ (u,v,j)=>{const L=Math.min(4,Math.floor(v*5)),w=frac(v*5),a=u*TAU,rr=Math.sqrt(w)*(L===4?.7:1.15);return[(L-2)*1.25+j[0]*.04,Math.cos(a)*rr,Math.sin(a)*rr]},
+ // 2 경력: 나선 리본 (시간의 흐름)
+ (u,v,j)=>{const a=u*TAU*2.2+v*Math.PI,rr=.75+(v-.5)*.25;return[(u-.5)*6.2,Math.cos(a)*rr,Math.sin(a)*rr]},
+ // 3 프로젝트: 음성 파형
+ (u,v,j)=>{const b=Math.floor(u*60),x=(u-.5)*7,env=Math.pow(Math.cos((u-.5)*Math.PI),1.3),h=(.22+.78*Math.abs(Math.sin(b*1.7)*Math.cos(b*.53)))*env*1.7+.05;return[x,(v*2-1)*h,j[2]*.06]},
+ // 4 기술 스택: 쌓인 판 4장
+ (u,v,j)=>{const L=Math.min(3,Math.floor(v*4)),w=frac(v*4);return[(u-.5)*3.6,(L-1.5)*.78+j[1]*.02,(w-.5)*3.6]},
+ // 5 자기소개서: 매듭
+ (u,v,j)=>{const t=u*TAU,s=v*TAU,R0=.62;const cx=(2+Math.cos(3*t))*Math.cos(2*t)*R0,cy=(2+Math.cos(3*t))*Math.sin(2*t)*R0,cz=Math.sin(3*t)*R0*1.3;const tr=.22;return[cx+Math.cos(s)*tr,cy+Math.sin(s)*tr,cz+Math.cos(s+1)*tr]},
+ // 6 자기소개: 고리
+ (u,v,j)=>{const a=u*TAU,b=v*TAU,R0=1.8,r0=.45;return[(R0+r0*Math.cos(b))*Math.cos(a),r0*Math.sin(b),(R0+r0*Math.cos(b))*Math.sin(a)]},
+ // 7 마무리: 넓게 흩어진 은하
+ (u,v,j)=>{const arm=Math.floor(v*3),rr=Math.pow(u,1.4)*3.4+.15,a=rr*1.35+arm*TAU/3+j[0]*.22;return[Math.cos(a)*rr,j[1]*.1*(3.6-rr)*.4,Math.sin(a)*rr]}
+];
+const S=shapes.length;
+const T=shapes.map(fn=>{const a=new Float32Array(N*3),jj=[0,0,0];for(let i=0;i<N;i++){jj[0]=J[i*3];jj[1]=J[i*3+1];jj[2]=J[i*3+2];const p=fn(U[i],V[i],jj);
+ a[i*3]=p[0]+J[i*3]*.03;a[i*3+1]=p[1]+J[i*3+1]*.03;a[i*3+2]=p[2]+J[i*3+2]*.03}return a});
+const burst=new Float32Array(N*3);for(let k=0;k<N*3;k++)burst[k]=J[k]*.55;
+
+// 연결선: 격자 이웃 중 일부 + 가끔 먼 연결
+const E=[];
+for(let r=0;r<R;r++)for(let c=0;c<Cn;c++){const i=r*Cn+c;
+ if(rnd()<.42)E.push(i,r*Cn+(c+1)%Cn);
+ if(r<R-1&&rnd()<.42)E.push(i,(r+1)*Cn+c);
+ if(rnd()<.035){const r2=Math.min(R-1,Math.max(0,r+Math.floor((rnd()-.5)*6))),c2=(c+Math.floor((rnd()-.5)*8)+Cn)%Cn;E.push(i,r2*Cn+c2)}}
+const EN=E.length/2;
+document.getElementById('count').textContent=`${N.toLocaleString()} NODES / ${EN.toLocaleString()} LINKS`;
+
+const pos=new Float32Array(T[0]);
+const col=new Float32Array(N*3);
+const cW=new THREE.Color('#f3ece7'),cA=new THREE.Color('#ff7d5e');
+for(let i=0;i<N;i++){const c=rnd()<.16?cA:cW;const k=.55+rnd()*.45;col[i*3]=c.r*k;col[i*3+1]=c.g*k;col[i*3+2]=c.b*k}
+
+const dc=document.createElement('canvas');dc.width=dc.height=64;
+{const g=dc.getContext('2d'),rg=g.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.4,'rgba(255,255,255,.6)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,64,64)}
+const tex=new THREE.CanvasTexture(dc);
+
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:mobile?.06:.05,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+
+const lPos=new Float32Array(EN*6);
+const lGeo=new THREE.BufferGeometry();lGeo.setAttribute('position',new THREE.BufferAttribute(lPos,3));
+const lMat=new THREE.LineBasicMaterial({color:0xe9e2dc,transparent:true,opacity:.12,depthWrite:false,blending:THREE.AdditiveBlending});
+const lines=new THREE.LineSegments(lGeo,lMat);
+
+// 연결선을 따라 흐르는 신호
+const PN=mobile?90:160,pulse=[];for(let k=0;k<PN;k++)pulse.push({e:Math.floor(rnd()*EN),o:rnd(),s:.25+rnd()*.6});
+const sPos=new Float32Array(PN*3);
+const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+const sig=new THREE.Points(sGeo,new THREE.PointsMaterial({size:mobile?.16:.13,map:tex,color:0xff8a6a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+
+const scene=new THREE.Scene();
+const group=new THREE.Group();group.add(lines,pts,sig);scene.add(group);
+// 바닥 궤도 링
+const ringGeo=new THREE.BufferGeometry();{const a=[];for(let k=0;k<=200;k++){const t=k/200*TAU;a.push(Math.cos(t)*3.1,0,Math.sin(t)*3.1)}ringGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3))}
+const ring=new THREE.Line(ringGeo,new THREE.LineDashedMaterial({color:0x8a8580,dashSize:.06,gapSize:.16,transparent:true,opacity:.35}));ring.computeLineDistances();scene.add(ring);
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+
+const sides=[0,1,-1,1,-1,1,-1,0];
+const ryA=[.3,TAU-.55,TAU+.35,2*TAU,2*TAU+.55,2*TAU+2.1,3*TAU-.2,3*TAU+.5];
+const rxA=[.2,.12,.32,0,.42,.3,1.05,.55];
+const czA=mobile?[10.5,11.5,12,12.5,11,10.5,10.5,12]:[7.6,8,8.6,8.6,8,7.4,7.6,8.6];
+
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+resize();addEventListener('resize',resize);
+const m={x:0,y:0},sm={x:0,y:0};
+addEventListener('pointermove',e=>{m.x=e.clientX/innerWidth*2-1;m.y=e.clientY/innerHeight*2-1});
+
+const lerp=(a,i0,i1,f)=>a[i0]+(a[i1]-a[i0])*f,ease=t=>t*t*(3-2*t);
+let cur=0,last=performance.now(),clock=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;if(!reduce)clock+=dt;
+ const target=scrollState();
+ cur+=(target-cur)*(reduce?1:Math.min(1,dt*4));
+ const i0=Math.min(S-1,Math.floor(cur)),i1=Math.min(S-1,i0+1),f=ease(cur-i0),A=T[i0],B=T[i1],pop=Math.sin(f*Math.PI);
+ for(let k=0;k<N*3;k++)pos[k]=A[k]+(B[k]-A[k])*f+burst[k]*pop;
+ pGeo.attributes.position.needsUpdate=true;
+ for(let e=0;e<EN;e++){const a=E[e*2]*3,b=E[e*2+1]*3,o=e*6;lPos[o]=pos[a];lPos[o+1]=pos[a+1];lPos[o+2]=pos[a+2];lPos[o+3]=pos[b];lPos[o+4]=pos[b+1];lPos[o+5]=pos[b+2]}
+ lGeo.attributes.position.needsUpdate=true;
+ lMat.opacity=.12*(1-pop*.7);
+ for(let k=0;k<PN;k++){const p=pulse[k],a=E[p.e*2]*3,b=E[p.e*2+1]*3,t=(clock*p.s+p.o)%1;
+  if(t<dt*p.s*1.5&&!reduce)p.e=Math.floor(Math.random()*EN);
+  sPos[k*3]=pos[a]+(pos[b]-pos[a])*t;sPos[k*3+1]=pos[a+1]+(pos[b+1]-pos[a+1])*t;sPos[k*3+2]=pos[a+2]+(pos[b+2]-pos[a+2])*t}
+ sGeo.attributes.position.needsUpdate=true;
+ sm.x+=(m.x-sm.x)*.05;sm.y+=(m.y-sm.y)*.05;
+ const side=lerp(sides,i0,i1,f);
+ group.position.x=mobile?0:side*2.15;
+ group.position.y=mobile?1.4:0;
+ group.rotation.y=lerp(ryA,i0,i1,f)+(reduce?0:Math.sin(clock*.35)*.12)+sm.x*.28;
+ group.rotation.x=lerp(rxA,i0,i1,f)+sm.y*.14;
+ ring.position.copy(group.position);ring.position.y-=2.35;ring.rotation.y=clock*.05;
+ camera.position.z=lerp(czA,i0,i1,f);
+ renderer.render(scene,camera);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
